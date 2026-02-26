@@ -1,11 +1,6 @@
-//! embassy-time driver backed by Tokio.
-//!
-//! Add this crate as a dependency to use [`embassy_time`] in a Tokio application.
-//! No configuration is required; simply linking this crate registers the driver.
-//!
-//! The tick rate is fixed at 1 MHz (1 µs per tick).
+#![doc = include_str!("../README.md")]
 
-use std::sync::OnceLock;
+use std::sync::LazyLock;
 use std::task::Waker;
 use std::time::Duration;
 
@@ -13,30 +8,26 @@ use embassy_time_driver::Driver;
 use tokio::time::Instant;
 
 struct TokioDriver {
-    start: OnceLock<Instant>,
+    start: LazyLock<Instant>,
 }
 
 impl TokioDriver {
     const fn new() -> Self {
         Self {
-            start: OnceLock::new(),
+            start: LazyLock::new(Instant::now),
         }
-    }
-
-    fn start(&self) -> Instant {
-        *self.start.get_or_init(Instant::now)
     }
 }
 
 impl Driver for TokioDriver {
     fn now(&self) -> u64 {
-        self.start().elapsed().as_micros() as u64
+        self.start.elapsed().as_micros() as u64
     }
 
     fn schedule_wake(&self, at: u64, waker: &Waker) {
-        let deadline = self.start() + Duration::from_micros(at);
+        let deadline = *self.start + Duration::from_micros(at);
         let waker = waker.clone();
-        // Intentionally fire-and-forget: sleep_until and wake are infallible.
+        // TODO: Use a timer wheel to schedule the wake, it's probably more efficient
         drop(tokio::spawn(async move {
             tokio::time::sleep_until(deadline).await;
             waker.wake();
