@@ -3,6 +3,8 @@ name = "embassy-time-driver-tokio"
 version = "0.1.0"
 edition = "2024"
 description = "embassy-time driver backed by Tokio"
+license = "MIT"
+repository = "https://github.com/akeamc/embassy-time-driver-tokio"
 
 [dependencies]
 embassy-time-driver = { version = "0.2.1", features = ["tick-hz-1_000_000"] }
